@@ -1,0 +1,112 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model booking {
+  booking_id     Int           @id @default(autoincrement())
+  user_id        Int?
+  guest_name     String
+  guest_email    String
+  guest_phone    String?       
+  room_type      String
+  check_in_date  DateTime
+  check_out_date DateTime
+  status         String        @default("pending")
+  created_at     DateTime      @default(now())
+  updated_at     DateTime
+  user           user?         @relation(fields: [user_id], references: [user_id], map: "Booking_user_id_fkey")
+  bookingroom    bookingroom[]
+
+  @@index([user_id], map: "Booking_user_id_fkey")
+}
+
+model bookingroom {
+  booking_id Int
+  room_id    Int
+  booking    booking @relation(fields: [booking_id], references: [booking_id], map: "BookingRoom_booking_id_fkey")
+  room       room    @relation(fields: [room_id], references: [room_id], map: "BookingRoom_room_id_fkey")
+
+  @@id([booking_id, room_id])
+  @@index([room_id], map: "BookingRoom_room_id_fkey")
+}
+
+model category {
+  category_id  Int            @id @default(autoincrement())
+  name         String         @unique(map: "Category_name_key")
+  slug         String   @unique
+  posts        post[]
+}
+
+
+
+model media {
+  media_id    Int      @id @default(autoincrement())
+  url         String
+  title       String?
+  description String?
+  type        String
+  uploaded_at DateTime @default(now())
+  post_id     Int?
+  user_id     Int?
+  room_id     Int?
+  post        post?    @relation(fields: [post_id], references: [post_id], map: "Media_post_id_fkey")
+  room        room?    @relation(fields: [room_id], references: [room_id], map: "Media_room_id_fkey")
+  user        user?    @relation(fields: [user_id], references: [user_id], map: "Media_user_id_fkey")
+
+  @@index([post_id], map: "Media_post_id_fkey")
+  @@index([room_id], map: "Media_room_id_fkey")
+  @@index([user_id], map: "Media_user_id_fkey")
+}
+
+model post {
+  post_id          Int            @id @default(autoincrement())
+  user_id          Int
+  title            String
+  content          String
+  publication_date DateTime
+  last_updated     DateTime @default(now())
+  status           String
+  comment          comment[]
+  media            media[]
+  user             user           @relation(fields: [user_id], references: [user_id], map: "Post_user_id_fkey")
+  category_id      Int
+  category         category       @relation(fields: [category_id], references: [category_id])
+  posttag          posttag[]
+
+  @@index([user_id], map: "Post_user_id_fkey")
+}
+
+
+
+
+model room {
+  room_id     Int           @id @default(autoincrement())
+  room_number String        @unique(map: "Room_room_number_key")
+  type        String
+  description String?
+  price       Float
+  available   Boolean       @default(true)
+  bookingroom bookingroom[]
+  media       media[]
+}
+
+
+
+model user {
+  user_id           Int       @id @default(autoincrement())
+  username          String    @unique(map: "User_username_key")
+  email             String    @unique(map: "User_email_key")
+  password_hash     String
+  registration_date DateTime  @default(now())
+  role              String
+  booking           booking[]
+  comment           comment[]
+  media             media[]
+  post              post[]
+}
